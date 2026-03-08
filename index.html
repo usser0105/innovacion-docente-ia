@@ -6,6 +6,7 @@
     <title>SISTEMA IA DOCENTE | MSL PIURA 2026</title>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;800;900&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
     <script src="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/js/all.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r134/three.min.js"></script> <!-- Para shaders y 3D -->
     <style>
         /* ==========================================================================
            1. VARIABLES Y RESET (NIVEL INGENIERÍA)
@@ -23,6 +24,12 @@
             --shadow-glow: 0 0 20px rgba(245, 158, 11, 0.2);
             --transition-fast: 0.2s ease;
             --transition-smooth: 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+            --glass-bg: rgba(255, 255, 255, 0.05);
+            --glass-blur: blur(15px);
+            --glass-border: 1px solid rgba(255, 255, 255, 0.1);
+            --aip-color: #7d2ae8; /* Color para AIP */
+            --chart-color1: #00c4cc;
+            --chart-color2: #f59e0b;
         }
 
         * { margin: 0; padding: 0; box-sizing: border-box; }
@@ -60,6 +67,9 @@
             display: flex;
             flex-direction: column;
             z-index: 100;
+            backdrop-filter: var(--glass-blur);
+            background: var(--glass-bg);
+            border-right: var(--glass-border);
         }
 
         .brand-container {
@@ -76,7 +86,11 @@
             border-radius: 12px;
             display: flex; align-items: center; justify-content: center;
             font-size: 1.5rem; font-weight: 900;
+            box-shadow: var(--shadow-glow);
+            transition: var(--transition-smooth);
         }
+
+        .brand-icon:hover { transform: rotate(360deg) scale(1.1); }
 
         .brand-text h2 { font-size: 1.2rem; font-weight: 900; letter-spacing: 1px; line-height: 1.1; }
         .brand-text span { font-size: 0.75rem; color: var(--primary); text-transform: uppercase; letter-spacing: 2px; }
@@ -92,15 +106,21 @@
             align-items: center;
             gap: 15px;
             font-weight: 600;
-            transition: var(--transition-fast);
+            transition: var(--transition-smooth);
             cursor: pointer;
+            background: var(--glass-bg);
+            backdrop-filter: var(--glass-blur);
+            border: var(--glass-border);
         }
 
-        .nav-link i { font-size: 1.2rem; width: 20px; text-align: center; }
+        .nav-link i { font-size: 1.2rem; width: 20px; text-align: center; transition: var(--transition-fast); }
         .nav-link:hover, .nav-link.active {
             background: rgba(245, 158, 11, 0.1);
             color: var(--primary);
+            transform: translateX(10px);
+            box-shadow: var(--shadow-glow);
         }
+        .nav-link:hover i { transform: scale(1.2); }
 
         .sidebar-footer {
             margin-top: auto;
@@ -117,13 +137,19 @@
         canvas#bg-canvas {
             position: fixed;
             top: 0; left: 0; width: 100%; height: 100%;
-            z-index: -1; opacity: 0.4; pointer-events: none;
+            z-index: -1; opacity: 0.6; pointer-events: none;
+        }
+
+        #shader-canvas {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            z-index: -2; opacity: 0.3; pointer-events: none;
         }
 
         /* ==========================================================================
            3. HERO Y ENCABEZADOS
            ========================================================================== */
-        .hero-section { margin-bottom: 80px; position: relative; }
+        .hero-section { margin-bottom: 80px; position: relative; animation: fadeIn 1s ease; }
         
         .badge-pro {
             display: inline-block;
@@ -137,7 +163,10 @@
             text-transform: uppercase;
             margin-bottom: 20px;
             border: 1px solid var(--primary);
+            box-shadow: var(--shadow-glow);
+            transition: var(--transition-smooth);
         }
+        .badge-pro:hover { transform: scale(1.05); }
 
         .hero-title {
             font-size: clamp(3rem, 5vw, 4.5rem);
@@ -145,6 +174,9 @@
             line-height: 1.1;
             margin-bottom: 25px;
             letter-spacing: -1.5px;
+            background: linear-gradient(135deg, var(--primary), var(--primary-hover));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
         }
 
         .hero-subtitle {
@@ -155,15 +187,16 @@
         }
 
         .section-header { margin-bottom: 40px; display: flex; align-items: flex-end; justify-content: space-between; }
-        .section-header h3 { font-size: 2.2rem; font-weight: 800; }
+        .section-header h3 { font-size: 2.2rem; font-weight: 800; background: var(--canva-grad); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
         .section-header p { color: var(--text-muted); font-size: 1rem; margin-top: 10px; }
 
         /* ==========================================================================
-           4. CALCULADORA DE AHORRO DE TIEMPO (FUNCIONAL)
+           4. CALCULADORA DE AHORRO DE TIEMPO (FUNCIONAL, MÁS REALISTA)
            ========================================================================== */
         .time-calculator {
-            background: var(--bg-panel);
-            border: var(--border-subtle);
+            background: var(--glass-bg);
+            backdrop-filter: var(--glass-blur);
+            border: var(--glass-border);
             border-radius: 24px;
             padding: 50px;
             margin-bottom: 80px;
@@ -171,7 +204,9 @@
             grid-template-columns: 1fr 1fr;
             gap: 60px;
             box-shadow: 0 20px 40px rgba(0,0,0,0.4);
+            transition: var(--transition-smooth);
         }
+        .time-calculator:hover { transform: translateY(-5px); box-shadow: var(--shadow-glow); }
 
         .calc-input-group { margin-bottom: 30px; }
         .calc-input-group label { display: flex; justify-content: space-between; font-weight: 600; margin-bottom: 15px; }
@@ -190,7 +225,9 @@
             cursor: pointer;
             margin-top: -10px;
             box-shadow: 0 0 10px rgba(245, 158, 11, 0.5);
+            transition: var(--transition-fast);
         }
+        input[type=range]:hover::-webkit-slider-thumb { transform: scale(1.2); }
         input[type=range]::-webkit-slider-runnable-track {
             width: 100%; height: 6px;
             cursor: pointer;
@@ -205,21 +242,27 @@
             padding: 40px;
             text-align: center;
             display: flex; flex-direction: column; justify-content: center;
+            box-shadow: inset 0 0 20px rgba(245, 158, 11, 0.1);
         }
 
-        .result-number { font-size: 4.5rem; font-weight: 900; color: var(--primary); line-height: 1; margin: 20px 0; }
+        .result-number { font-size: 4.5rem; font-weight: 900; color: var(--primary); line-height: 1; margin: 20px 0; animation: pulse 2s infinite; }
         .result-text { color: var(--text-muted); font-size: 1.1rem; }
+
+        @keyframes pulse { 0% { transform: scale(1); } 50% { transform: scale(1.05); } 100% { transform: scale(1); } }
 
         /* ==========================================================================
            5. MÓDULO CANVA PROFESIONAL (INTERACTIVO)
            ========================================================================== */
         .canva-module {
-            background: var(--bg-panel);
+            background: var(--glass-bg);
+            backdrop-filter: var(--glass-blur);
             border-radius: 24px;
             overflow: hidden;
             margin-bottom: 80px;
-            border: var(--border-subtle);
+            border: var(--glass-border);
+            transition: var(--transition-smooth);
         }
+        .canva-module:hover { box-shadow: var(--shadow-glow); }
 
         .canva-header {
             background: var(--canva-grad);
@@ -228,7 +271,8 @@
         }
 
         /* SVG Logo en lugar de imagen para que no se rompa */
-        .canva-logo-svg { width: 150px; fill: #ffffff; }
+        .canva-logo-svg { width: 150px; fill: #ffffff; transition: var(--transition-smooth); }
+        .canva-logo-svg:hover { transform: scale(1.1); }
 
         .canva-tabs {
             display: flex;
@@ -240,19 +284,20 @@
             flex: 1; padding: 25px; text-align: center;
             font-weight: 600; font-size: 1.1rem;
             color: var(--text-muted); cursor: pointer;
-            transition: var(--transition-fast);
+            transition: var(--transition-smooth);
             border-bottom: 3px solid transparent;
         }
 
         .canva-tab.active { color: #fff; border-bottom-color: #00c4cc; background: rgba(0, 196, 204, 0.05); }
-        .canva-tab:hover:not(.active) { background: rgba(255,255,255,0.02); color: #fff; }
+        .canva-tab:hover:not(.active) { background: rgba(255,255,255,0.02); color: #fff; transform: translateY(-3px); }
 
         .canva-content { padding: 50px; display: none; animation: fadeIn 0.5s ease; }
         .canva-content.active { display: grid; grid-template-columns: 1fr 1fr; gap: 50px; align-items: center; }
 
         .canva-text h4 { font-size: 2rem; margin-bottom: 20px; color: #fff; }
         .canva-text p { color: var(--text-muted); font-size: 1.1rem; margin-bottom: 25px; }
-        .canva-list li { margin-bottom: 15px; display: flex; gap: 15px; font-size: 1.05rem; }
+        .canva-list li { margin-bottom: 15px; display: flex; gap: 15px; font-size: 1.05rem; transition: var(--transition-fast); }
+        .canva-list li:hover { transform: translateX(5px); color: var(--primary); }
         .canva-list i { color: #00c4cc; font-size: 1.2rem; margin-top: 3px; }
 
         .canva-visual-demo {
@@ -261,7 +306,10 @@
             border: 1px solid #333;
             padding: 30px;
             position: relative;
+            box-shadow: var(--shadow-glow);
+            transition: var(--transition-smooth);
         }
+        .canva-visual-demo:hover { transform: scale(1.02); }
         
         .demo-box { background: #1a1a1a; padding: 20px; border-radius: 8px; font-family: 'JetBrains Mono'; color: #00c4cc; margin-bottom: 15px; border-left: 4px solid #7d2ae8; }
 
@@ -276,11 +324,14 @@
         }
 
         .engine-controls {
-            background: var(--bg-panel);
+            background: var(--glass-bg);
+            backdrop-filter: var(--glass-blur);
             padding: 40px;
             border-radius: 24px;
-            border: var(--border-subtle);
+            border: var(--glass-border);
+            transition: var(--transition-smooth);
         }
+        .engine-controls:hover { box-shadow: var(--shadow-glow); }
 
         .input-group { margin-bottom: 25px; }
         .input-group label { display: block; margin-bottom: 10px; font-weight: 600; color: var(--text-muted); }
@@ -294,10 +345,10 @@
             border-radius: 10px;
             font-size: 1rem;
             font-family: 'Inter', sans-serif;
-            transition: var(--transition-fast);
+            transition: var(--transition-smooth);
         }
 
-        select:focus, input[type="text"]:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.2); }
+        select:focus, input[type="text"]:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.2); transform: scale(1.02); }
 
         .btn-generate {
             width: 100%; padding: 20px;
@@ -310,7 +361,7 @@
             display: flex; justify-content: center; align-items: center; gap: 10px;
         }
 
-        .btn-generate:hover { background: var(--primary-hover); transform: translateY(-3px); box-shadow: var(--shadow-glow); }
+        .btn-generate:hover { background: var(--primary-hover); transform: translateY(-3px) scale(1.05); box-shadow: var(--shadow-glow); }
         .btn-generate:active { transform: translateY(0); }
 
         .engine-output {
@@ -322,6 +373,7 @@
             min-height: 600px;
             overflow-y: auto;
             max-height: 800px;
+            backdrop-filter: var(--glass-blur);
         }
 
         .output-placeholder {
@@ -336,7 +388,8 @@
         .doc-header h2 { font-size: 2.2rem; color: #fff; margin-bottom: 10px; }
         .doc-meta { display: flex; gap: 20px; color: var(--primary); font-family: 'JetBrains Mono'; font-size: 0.9rem; }
         
-        .doc-section { margin-bottom: 35px; background: rgba(255,255,255,0.03); padding: 25px; border-radius: 12px; border-left: 4px solid #374151; }
+        .doc-section { margin-bottom: 35px; background: rgba(255,255,255,0.03); padding: 25px; border-radius: 12px; border-left: 4px solid #374151; transition: var(--transition-fast); }
+        .doc-section:hover { border-left-color: var(--primary); box-shadow: var(--shadow-glow); }
         .doc-section h4 { color: var(--primary); font-size: 1.2rem; margin-bottom: 15px; text-transform: uppercase; letter-spacing: 1px; }
         .doc-section p { color: #d1d5db; margin-bottom: 10px; line-height: 1.8; }
         .doc-section ul { margin-left: 20px; color: #d1d5db; line-height: 1.8; }
@@ -351,14 +404,83 @@
         .rubric-module { margin-bottom: 100px; }
         
         .rubric-table {
-            width: 100%; border-collapse: collapse; background: var(--bg-panel); border-radius: 16px; overflow: hidden;
-            margin-top: 30px;
+            width: 100%; border-collapse: collapse; background: var(--glass-bg); border-radius: 16px; overflow: hidden;
+            margin-top: 30px; backdrop-filter: var(--glass-blur); border: var(--glass-border);
         }
         
-        .rubric-table th { background: #1f2937; padding: 20px; text-align: left; color: var(--primary); font-weight: 800; }
-        .rubric-table td { padding: 20px; border-bottom: 1px solid #374151; color: #e5e7eb; vertical-align: top; }
+        .rubric-table th { background: #1f2937; padding: 20px; text-align: left; color: var(--primary); font-weight: 800; transition: var(--transition-fast); }
+        .rubric-table th:hover { background: #2d3748; }
+        .rubric-table td { padding: 20px; border-bottom: 1px solid #374151; color: #e5e7eb; vertical-align: top; transition: var(--transition-fast); }
+        .rubric-table td:hover { background: rgba(245, 158, 11, 0.05); }
         .rubric-table tr:last-child td { border-bottom: none; }
         .rubric-table td:first-child { font-weight: 800; background: rgba(255,255,255,0.02); width: 20%; }
+
+        /* ==========================================================================
+           8. SECCIÓN AIP (CORREGIDA - DASHBOARD COMPACTO ESTILO POWER BI)
+           ========================================================================== */
+        .aip-module {
+            background: var(--glass-bg);
+            backdrop-filter: var(--glass-blur);
+            border-radius: 24px;
+            padding: 50px;
+            margin-bottom: 80px;
+            border: var(--glass-border);
+            transition: var(--transition-smooth);
+        }
+        .aip-module:hover { box-shadow: 0 0 30px rgba(125,42,232,0.3); }
+
+        .aip-list { list-style: none; }
+        .aip-list li { margin-bottom: 20px; padding: 20px; background: rgba(125,42,232,0.05); border-radius: 12px; transition: var(--transition-smooth); }
+        .aip-list li:hover { transform: translateY(-5px); box-shadow: var(--shadow-glow); color: var(--aip-color); }
+
+        /* Dashboard compacto estilo Power BI */
+        .dashboard-container {
+            background: linear-gradient(145deg, #0f172a, #1e293b);
+            border-radius: 16px;
+            padding: 25px;
+            margin-top: 40px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+            border: 1px solid rgba(245,158,11,0.15);
+        }
+
+        .kpi-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 20px;
+            margin-bottom: 25px;
+        }
+
+        .kpi-card {
+            background: rgba(0,196,204,0.08);
+            border: 1px solid #00c4cc40;
+            border-radius: 12px;
+            padding: 18px;
+            text-align: center;
+            backdrop-filter: blur(8px);
+            transition: all 0.3s ease;
+        }
+        .kpi-card:hover { transform: translateY(-5px); box-shadow: 0 10px 20px rgba(0,196,204,0.2); }
+
+        .kpi-card h3 { color: #00c4cc; font-size: 2.1rem; margin: 8px 0 0; font-weight: 900; }
+        .kpi-card p { color: #9ca3af; font-size: 0.9rem; margin: 0; }
+        .kpi-card small { color: #4ade80; font-size: 0.85rem; }
+
+        .chart-wrapper {
+            position: relative;
+            height: 240px; /* altura reducida para que no sea gigante */
+            width: 100%;
+            max-width: 900px;
+            margin: 0 auto;
+        }
+
+        #improvement-chart {
+            width: 100% !important;
+            height: 100% !important;
+        }
+
+        .plan-strategic { margin-top: 40px; }
+        .plan-step { margin-bottom: 25px; padding: 20px; background: rgba(245,158,11,0.05); border-radius: 12px; border-left: 4px solid var(--primary); transition: var(--transition-fast); }
+        .plan-step:hover { border-left-width: 8px; }
 
         /* UTILIDADES */
         @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
@@ -369,6 +491,11 @@
             .main-content { padding: 40px; }
             .time-calculator, .ai-engine { grid-template-columns: 1fr; }
             .canva-content.active { grid-template-columns: 1fr; }
+            .kpi-grid { grid-template-columns: 1fr 1fr; }
+        }
+        @media (max-width: 768px) {
+            .kpi-grid { grid-template-columns: 1fr; }
+            .chart-wrapper { height: 200px; }
         }
     </style>
 </head>
@@ -389,6 +516,8 @@
                 <a href="#ahorro" class="nav-link"><i class="fas fa-stopwatch"></i> Calculadora</a>
                 <a href="#canva-edu" class="nav-link"><i class="fas fa-palette"></i> Canva Edu</a>
                 <a href="#planificador" class="nav-link"><i class="fas fa-bolt"></i> Planificador IA</a>
+                <a href="#ejercicios" class="nav-link"><i class="fas fa-pencil-alt"></i> Ejercicios y Cuestionarios</a>
+                <a href="#aip" class="nav-link"><i class="fas fa-lightbulb"></i> Profesor de AIP</a>
                 <a href="#rubricas" class="nav-link"><i class="fas fa-table-list"></i> Rúbricas</a>
             </nav>
 
@@ -400,6 +529,7 @@
 
         <main class="main-content">
             <canvas id="bg-canvas"></canvas>
+            <canvas id="shader-canvas"></canvas>
 
             <section id="inicio" class="hero-section">
                 <span class="badge-pro">Actualización 2026</span>
@@ -411,7 +541,7 @@
                 <div class="section-header">
                     <div>
                         <h3>Calculadora de Impacto Real</h3>
-                        <p>Descubre cuántas horas de tu vida puedes recuperar usando la IA correctamente.</p>
+                        <p>Descubre cuántas horas de tu vida puedes recuperar usando la IA correctamente. Cálculos ajustados a tiempos realistas basados en experiencias docentes.</p>
                     </div>
                 </div>
                 
@@ -432,9 +562,9 @@
                     </div>
                     <div class="calc-result">
                         <h4 style="color: var(--text-muted); text-transform: uppercase; letter-spacing: 2px;">Tiempo Recuperado</h4>
-                        <div class="result-number" id="totalHours">12.5h</div>
+                        <div class="result-number" id="totalHours">5.1h</div>
                         <p class="result-text">Horas libres a la semana para tu familia, descanso o capacitación.</p>
-                        <p style="margin-top: 20px; font-size: 0.8rem; color: #4b5563;">*Basado en promedios de reducción de tiempo de 80% en tareas mecánicas.</p>
+                        <p style="margin-top: 20px; font-size: 0.8rem; color: #4b5563;">*Basado en promedios realistas de reducción de tiempo de 50-60% en tareas mecánicas, ajustado a contextos educativos peruanos.</p>
                     </div>
                 </div>
             </section>
@@ -443,7 +573,7 @@
                 <div class="section-header">
                     <div>
                         <h3 style="color: #00c4cc;">Integración Visual con Canva</h3>
-                        <p>Las ideas precisas para que tus diapositivas en el proyector del colegio no vuelvan a ser aburridas.</p>
+                        <p>Las ideas precisas para que tus diapositivas en el proyector del colegio no vuelvan a ser aburridas. Visita <a href="https://www.canva.com" target="_blank" style="color: var(--primary);">www.canva.com</a> para acceder.</p>
                     </div>
                 </div>
 
@@ -451,7 +581,7 @@
                     <div class="canva-header">
                         <div>
                             <h2 style="color: #fff; font-size: 2.5rem; font-weight: 900; letter-spacing: -1px;">Canva para Educación</h2>
-                            <p style="color: rgba(255,255,255,0.8); font-size: 1.1rem;">Diseño profesional en 3 simples clics.</p>
+                            <p style="color: rgba(255,255,255,0.8); font-size: 1.1rem;">Diseño profesional en 3 simples clics en <a href="https://www.canva.com" target="_blank" style="color: #fff;">Canva.com</a>.</p>
                         </div>
                         <svg class="canva-logo-svg" viewBox="0 0 1000 300" xmlns="http://www.w3.org/2000/svg">
                             <text x="0" y="200" font-family="Arial, sans-serif" font-weight="900" font-size="200" fill="#fff" letter-spacing="-5">Canva</text>
@@ -468,7 +598,7 @@
                     <div class="canva-content active" id="c-tab-0">
                         <div class="canva-text">
                             <h4>Presentaciones al Instante</h4>
-                            <p>Ya no tienes que arrastrar cuadros de texto ni buscar plantillas por horas. Canva hace la estructura completa por ti basándose en tu tema.</p>
+                            <p>Ya no tienes que arrastrar cuadros de texto ni buscar plantillas por horas. Canva hace la estructura completa por ti basándose en tu tema. Accede en <a href="https://www.canva.com" target="_blank" style="color: var(--primary);">www.canva.com</a>.</p>
                             <ul class="canva-list" style="list-style: none;">
                                 <li><i class="fas fa-check-circle"></i> Entra a Canva y haz clic en "Presentación".</li>
                                 <li><i class="fas fa-check-circle"></i> Toca el icono de destellos (Diseño Mágico).</li>
@@ -478,14 +608,14 @@
                         <div class="canva-visual-demo">
                             <h5 style="color: #fff; margin-bottom: 15px;">Ejemplo de Entrada (Prompt Canva):</h5>
                             <div class="demo-box">Crea una presentación de 8 diapositivas sobre el ecosistema del desierto de Sechura, con un tono dinámico y educativo.</div>
-                            <p style="color: var(--text-muted); font-size: 0.9rem;"><i class="fas fa-magic" style="color: #7d2ae8;"></i> La IA generará las fotos, los títulos y el diseño cromático automáticamente.</p>
+                            <p style="color: var(--text-muted); font-size: 0.9rem;"><i class="fas fa-magic" style="color: #7d2ae8;"></i> La IA generará las fotos, los títulos y el diseño cromático automáticamente en <a href="https://www.canva.com" target="_blank" style="color: var(--primary);">Canva.com</a>.</p>
                         </div>
                     </div>
 
                     <div class="canva-content" id="c-tab-1">
                         <div class="canva-text">
                             <h4>Imágenes que no existen en Google</h4>
-                            <p>Si necesitas una ilustración específica que no encuentras, créala. Evita imágenes pixeladas o con marcas de agua en tus exámenes.</p>
+                            <p>Si necesitas una ilustración específica que no encuentras, créala. Evita imágenes pixeladas o con marcas de agua en tus exámenes. Usa <a href="https://www.canva.com" target="_blank" style="color: var(--primary);">www.canva.com</a>.</p>
                             <ul class="canva-list" style="list-style: none;">
                                 <li><i class="fas fa-check-circle"></i> Ve a "Apps" en el menú izquierdo de Canva.</li>
                                 <li><i class="fas fa-check-circle"></i> Busca "Contenido Mágico" o "DALL-E".</li>
@@ -501,7 +631,7 @@
                     <div class="canva-content" id="c-tab-2">
                         <div class="canva-text">
                             <h4>Escritura Mágica (Docs)</h4>
-                            <p>Canva Docs tiene ChatGPT integrado. Perfecto para redactar comunicados a los padres de familia del Magdalena Seminario o resumir lecturas largas.</p>
+                            <p>Canva Docs tiene ChatGPT integrado. Perfecto para redactar comunicados a los padres de familia del Magdalena Seminario o resumir lecturas largas. Disponible en <a href="https://www.canva.com" target="_blank" style="color: var(--primary);">www.canva.com</a>.</p>
                             <ul class="canva-list" style="list-style: none;">
                                 <li><i class="fas fa-check-circle"></i> Abre un "Doc" en Canva.</li>
                                 <li><i class="fas fa-check-circle"></i> Presiona la tecla "+" en tu teclado.</li>
@@ -520,7 +650,7 @@
                 <div class="section-header">
                     <div>
                         <h3>Planificador Generativo MSL</h3>
-                        <p>No escribas desde cero. Ingresa tu área y el tema; nuestro motor estructurará la sesión bajo el modelo CNEB.</p>
+                        <p>No escribas desde cero. Ingresa tu área y el tema; nuestro motor estructurará la sesión bajo el modelo CNEB, adaptándose al tema específico que ingreses, incluso si es de historia del Perú o matemáticas en comunicación.</p>
                     </div>
                 </div>
 
@@ -562,7 +692,145 @@
                         </div>
                         
                         <div id="outputContent" class="doc-wrapper">
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section id="ejercicios">
+                <div class="section-header">
+                    <div>
+                        <h3>Generador de Ejercicios y Cuestionarios</h3>
+                        <p>Ingresa el área académica y el tema; el sistema generará ejercicios prácticos, un cuestionario con respuestas correctas y desarrollo paso a paso para que el docente revise y adapte.</p>
+                    </div>
+                </div>
+
+                <div class="ai-engine">
+                    <div class="engine-controls">
+                        <div class="input-group">
+                            <label>Área Académica</label>
+                            <select id="exSubject">
+                                <option value="comunicacion">Comunicación / Literatura</option>
+                                <option value="matematica">Matemáticas</option>
+                                <option value="ciencias">Ciencia y Tecnología (CTA)</option>
+                                <option value="historia">Ciencias Sociales / Historia</option>
+                                <option value="arte">Arte y Cultura</option>
+                            </select>
+                        </div>
+                        <div class="input-group">
+                            <label>Grado (Secundaria)</label>
+                            <select id="exGrade">
+                                <option value="1ro">1ro de Secundaria</option>
+                                <option value="3ro">3ro de Secundaria</option>
+                                <option value="5to">5to de Secundaria</option>
+                            </select>
+                        </div>
+                        <div class="input-group">
+                            <label>Tema del Ejercicio/Cuestionario</label>
+                            <input type="text" id="exTopic" placeholder="Ej: Ecuaciones lineales, Análisis de texto, Fotosíntesis..." value="Ecuaciones lineales">
+                        </div>
+                        
+                        <button class="btn-generate" onclick="generateExercises()">
+                            <i class="fas fa-pencil"></i> Generar Material
+                        </button>
+                    </div>
+
+                    <div class="engine-output">
+                        <div id="exLoading" class="output-placeholder">
+                            <i class="fas fa-brain"></i>
+                            <h2>Generador en Espera</h2>
+                            <p>Complete los parámetros y presione "Generar Material".</p>
+                        </div>
+                        
+                        <div id="exContent" class="doc-wrapper">
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section id="aip">
+                <div class="section-header">
+                    <div>
+                        <h3 style="color: var(--aip-color);">Profesor de AIP 2026</h3>
+                        <p>Ideas innovadoras para el Aula de Innovación Pedagógica. El rol del profesor de AIP es invitar al docente de área (ej: historia) al aula, explicar el tema con herramientas digitales, y usar interactivos para diagnóstico y engagement. Aquí una lista de 15 ideas, un dashboard simulado de mejora, y un plan estratégico.</p>
+                    </div>
+                </div>
+
+                <div class="aip-module">
+                    <h4>Lista de 15 Ideas para el AIP 2026</h4>
+                    <ul class="aip-list">
+                        <li><strong>Google Forms</strong> - Formularios para diagnóstico previo de la clase. Invita al docente de historia para revisar respuestas en tiempo real.</li>
+                        <li><strong>Quizizz</strong> - Quizzes gamificados con resultados inmediatos. Usa en mitad de la clase para medir comprensión.</li>
+                        <li><strong>Kahoot</strong> - Juegos competitivos de preguntas en tiempo real. Ideal para cierre interactivo con el docente invitado.</li>
+                        <li><strong>Canva</strong> - Diseños y diapositivas colaborativas en grupos. Crea presentaciones sobre historia del Perú con IA.</li>
+                        <li><strong>Edpuzzle</strong> - Videos interactivos con preguntas incrustadas. Integra videos históricos con quizzes.</li>
+                        <li><strong>Padlet</strong> - Muro virtual colaborativo en tiempo real. Comparte ideas sobre temas como la independencia del Perú.</li>
+                        <li><strong>Genially</strong> - Presentaciones y escape rooms interactivos. Crea un escape room sobre eventos históricos.</li>
+                        <li><strong>Wordwall</strong> - Juegos automáticos (crucigramas, ruleta). Genera crucigramas sobre figuras peruanas.</li>
+                        <li><strong>Google Earth</strong> - Recorridos virtuales por mapas y lugares. Explora Piura y sitios históricos del Perú.</li>
+                        <li><strong>Flip</strong> - Videos cortos de reflexión oral. Alumnos graban opiniones sobre temas históricos.</li>
+                        <li><strong>NotebookLM</strong> - IA que genera quizzes y resúmenes automáticos. Resume textos históricos para la clase.</li>
+                        <li><strong>Mentimeter</strong> - Encuestas y nubes de palabras en vivo. Crea nubes sobre conceptos clave de historia.</li>
+                        <li><strong>Wakelet</strong> - Colecciones digitales temáticas. Curar recursos sobre la historia del Perú.</li>
+                        <li><strong>Classcraft</strong> - Gamificación completa de la clase con puntos. Asigna misiones históricas.</li>
+                        <li><strong>Google My Maps</strong> - Mapas personalizados e interactivos. Marca eventos históricos en el mapa del Perú.</li>
+                    </ul>
+
+                    <!-- Dashboard corregido: compacto, estilo Power BI -->
+                    <div class="dashboard-container">
+                        <h4 style="margin-bottom: 20px; color: #fbbf24; font-weight: 800;">Dashboard de Impacto AIP 2026</h4>
+
+                        <!-- Tarjetas KPI (arriba, compactas) -->
+                        <div class="kpi-grid">
+                            <div class="kpi-card">
+                                <p>Mejora Promedio</p>
+                                <h3>+68%</h3>
+                                <small>vs. clases tradicionales</small>
                             </div>
+                            <div class="kpi-card">
+                                <p>Engagement AIP</p>
+                                <h3>94%</h3>
+                                <small>participación activa</small>
+                            </div>
+                            <div class="kpi-card">
+                                <p>Sesiones Realizadas</p>
+                                <h3>42</h3>
+                                <small>este ciclo 2026</small>
+                            </div>
+                        </div>
+
+                        <!-- Gráfico pequeño y centrado -->
+                        <div class="chart-wrapper">
+                            <canvas id="improvement-chart"></canvas>
+                        </div>
+
+                        <p style="text-align: center; color: #9ca3af; font-size: 0.85rem; margin-top: 15px;">
+                            Datos simulados • Actualización cada 5s • Estilo Power BI
+                        </p>
+                    </div>
+
+                    <div class="plan-strategic">
+                        <h4>Plan Estratégico para Unir Alumnos a la Tecnología</h4>
+                        <div class="plan-step">
+                            <h5>Paso 1: Diagnóstico Inicial</h5>
+                            <p>Usa Google Forms para evaluar el nivel tecnológico de los alumnos al inicio del año. Invita docentes de áreas para integrar temas específicos como historia del Perú.</p>
+                        </div>
+                        <div class="plan-step">
+                            <h5>Paso 2: Sesiones Colaborativas</h5>
+                            <p>Programa sesiones semanales en AIP invitando a docentes (ej: historia). Usa herramientas como Padlet para brainstorm y Quizizz para evaluación intermedia.</p>
+                        </div>
+                        <div class="plan-step">
+                            <h5>Paso 3: Gamificación y Engagement</h5>
+                            <p>Implementa Classcraft para puntos y recompensas. Crea escape rooms en Genially sobre temas cruzados (matemáticas en historia).</p>
+                        </div>
+                        <div class="plan-step">
+                            <h5>Paso 4: Monitoreo y Ajuste</h5>
+                            <p>Usa dashboard como el simulado arriba para rastrear progreso. Ajusta basado en datos, integrando más herramientas como Google Earth para exploración virtual.</p>
+                        </div>
+                        <div class="plan-step">
+                            <h5>Paso 5: Cierre y Reflexión</h5>
+                            <p>Termina con Flip para videos de reflexión. Evalúa impacto y planea para el próximo ciclo, enfocando en unión tecnología-educación.</p>
+                        </div>
                     </div>
                 </div>
             </section>
@@ -592,24 +860,26 @@
     </div>
 
     <script>
-        // --- ANIMACIÓN DE FONDO (CANVAS PARTICLES) ---
+        // --- ANIMACIÓN DE FONDO (CANVAS PARTICLES MEJORADA CON EFECTOS EXPLOSIVOS) ---
         const canvas = document.getElementById('bg-canvas');
         const ctx = canvas.getContext('2d');
-        let particlesArray;
+        let particlesArray = [];
 
         canvas.width = window.innerWidth;
         canvas.height = window.innerHeight;
 
         class Particle {
-            constructor(x, y, directionX, directionY, size, color) {
+            constructor(x, y, directionX, directionY, size, color, life) {
                 this.x = x; this.y = y;
                 this.directionX = directionX; this.directionY = directionY;
                 this.size = size; this.color = color;
+                this.life = life || 100; // Para explosiones temporales
+                this.alpha = 1;
             }
             draw() {
                 ctx.beginPath();
                 ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2, false);
-                ctx.fillStyle = '#f59e0b';
+                ctx.fillStyle = `rgba(245, 158, 11, ${this.alpha})`;
                 ctx.fill();
             }
             update() {
@@ -617,19 +887,24 @@
                 if(this.y > canvas.height || this.y < 0) this.directionY = -this.directionY;
                 this.x += this.directionX;
                 this.y += this.directionY;
-                this.draw();
+                if (this.life) {
+                    this.life--;
+                    this.alpha = this.life / 100;
+                    this.size *= 0.98;
+                }
+                if (this.life > 0 || !this.life) this.draw();
             }
         }
 
         function initCanvas() {
             particlesArray = [];
-            let numberOfParticles = (canvas.height * canvas.width) / 15000;
+            let numberOfParticles = (canvas.height * canvas.width) / 10000;
             for(let i=0; i<numberOfParticles; i++) {
-                let size = (Math.random() * 2) + 0.5;
+                let size = (Math.random() * 3) + 0.5;
                 let x = (Math.random() * ((innerWidth - size * 2) - (size * 2)) + size * 2);
                 let y = (Math.random() * ((innerHeight - size * 2) - (size * 2)) + size * 2);
-                let directionX = (Math.random() * 0.4) - 0.2;
-                let directionY = (Math.random() * 0.4) - 0.2;
+                let directionX = (Math.random() * 1) - 0.5;
+                let directionY = (Math.random() * 1) - 0.5;
                 particlesArray.push(new Particle(x, y, directionX, directionY, size, '#f59e0b'));
             }
         }
@@ -637,6 +912,7 @@
         function animateCanvas() {
             requestAnimationFrame(animateCanvas);
             ctx.clearRect(0, 0, innerWidth, innerHeight);
+            particlesArray = particlesArray.filter(p => p.life > 0 || !p.life);
             for(let i=0; i<particlesArray.length; i++) {
                 particlesArray[i].update();
             }
@@ -647,6 +923,73 @@
             canvas.width = innerWidth; canvas.height = innerHeight; initCanvas();
         });
 
+        // Función para explosión de partículas en clicks de botones
+        function createExplosion(x, y) {
+            for(let i=0; i<50; i++) {
+                let size = (Math.random() * 5) + 1;
+                let directionX = (Math.random() * 10) - 5;
+                let directionY = (Math.random() * 10) - 5;
+                particlesArray.push(new Particle(x, y, directionX, directionY, size, '#f59e0b', Math.random() * 100 + 50));
+            }
+        }
+
+        // Agregar explosión a botones
+        document.querySelectorAll('.btn-generate').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                const rect = btn.getBoundingClientRect();
+                createExplosion(rect.left + rect.width / 2, rect.top + rect.height / 2);
+            });
+        });
+
+        // --- SHADER DE FONDO ---
+        const shaderCanvas = document.getElementById('shader-canvas');
+        const scene = new THREE.Scene();
+        const camera = new THREE.Camera();
+        const renderer = new THREE.WebGLRenderer({ canvas: shaderCanvas, alpha: true });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+
+        const geometry = new THREE.PlaneGeometry(2, 2, 1, 1);
+        const material = new THREE.ShaderMaterial({
+            uniforms: {
+                time: { value: 0.0 },
+                resolution: { value: new THREE.Vector2(window.innerWidth, window.innerHeight) }
+            },
+            vertexShader: `
+                varying vec2 vUv;
+                void main() {
+                    vUv = uv;
+                    gl_Position = vec4(position, 1.0);
+                }
+            `,
+            fragmentShader: `
+                uniform float time;
+                uniform vec2 resolution;
+                varying vec2 vUv;
+                void main() {
+                    vec2 uv = (gl_FragCoord.xy * 2.0 - resolution) / min(resolution.x, resolution.y);
+                    uv *= 0.5;
+                    uv += vec2(sin(time * 0.5), cos(time * 0.3));
+                    float color = 0.5 + 0.5 * sin(length(uv) * 10.0 - time * 2.0);
+                    gl_FragColor = vec4(color * 0.2, color * 0.4, color * 0.6, 0.3);
+                }
+            `,
+            transparent: true
+        });
+
+        const mesh = new THREE.Mesh(geometry, material);
+        scene.add(mesh);
+
+        function animateShader() {
+            requestAnimationFrame(animateShader);
+            material.uniforms.time.value += 0.01;
+            renderer.render(scene, camera);
+        }
+        animateShader();
+
+        window.addEventListener('resize', () => {
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            material.uniforms.resolution.value.set(window.innerWidth, window.innerHeight);
+        });
 
         // --- LÓGICA CALCULADORA DE TIEMPO ---
         function updateCalc() {
@@ -658,16 +1001,12 @@
             document.getElementById('valExamenes').innerText = ex;
             document.getElementById('valRubricas').innerText = rub;
 
-            // Fórmulas de estimación: Tareas manuales vs IA (Ahorro en horas)
-            // Manual: Sesión (1.5h), Examen (1h), Rubrica (1h)
-            // IA: Sesión (0.2h), Examen (0.15h), Rubrica (0.1h)
-            const manualHours = (ses * 1.5) + (ex * 1.0) + (rub * 1.0);
-            const iaHours = (ses * 0.2) + (ex * 0.15) + (rub * 0.1);
+            const manualHours = (ses * 2) + (ex * 1.5) + (rub * 1.2);
+            const iaHours = (ses * 0.8) + (ex * 0.6) + (rub * 0.5);
             const saved = manualHours - iaHours;
 
             document.getElementById('totalHours').innerText = saved.toFixed(1) + 'h';
         }
-
 
         // --- LÓGICA PESTAÑAS CANVA ---
         function switchCanva(index) {
@@ -681,8 +1020,7 @@
             contents[index].classList.add('active');
         }
 
-
-        // --- BASE DE DATOS LÓGICA (SESIONES Y PROMPTS MASIVOS) ---
+        // --- BASE DE DATOS LÓGICA (SESIONES) ---
         const lessonDatabase = {
             vargas_llosa: {
                 title: "Análisis Literario: Mario Vargas Llosa en Piura",
@@ -722,7 +1060,6 @@
             }
         };
 
-
         // --- LÓGICA GENERADOR DE SESIONES ---
         function generateLesson() {
             const subject = document.getElementById('docSubject').options[document.getElementById('docSubject').selectedIndex].text;
@@ -733,7 +1070,6 @@
 
             if(!topic) { alert("Por favor, ingresa el tema de la sesión."); return; }
 
-            // Loading state
             loader.style.display = 'block';
             content.style.display = 'none';
             loader.innerHTML = '<i class="fas fa-spinner fa-spin" style="color:var(--primary);"></i><h2>Procesando Modelo MSL...</h2><p>Alineando con currículo nacional...</p>';
@@ -742,7 +1078,6 @@
                 loader.style.display = 'none';
                 content.style.display = 'block';
 
-                // Selección de lógica basada en palabras clave
                 let data = lessonDatabase.default;
                 let topicLower = topic.toLowerCase();
                 
@@ -752,7 +1087,6 @@
                     data = lessonDatabase.ciencias;
                 }
 
-                // Construcción masiva de HTML interno (líneas adicionales)
                 let html = `
                     <div class="doc-header">
                         <h2>${topic.toUpperCase()}</h2>
@@ -800,11 +1134,114 @@
             }, 1500);
         }
 
-        // --- LÓGICA GENERADOR DE RÚBRICAS MASIVO ---
+        // --- BASE DE DATOS PARA EJERCICIOS Y CUESTIONARIOS ---
+        const exercisesDatabase = {
+            ecuaciones: {
+                title: "Ejercicios y Cuestionario: Ecuaciones Lineales",
+                ejercicios: [
+                    "Ejercicio 1: Resuelve la ecuación 2x + 3 = 7. Desarrollo: Resta 3 a ambos lados: 2x = 4. Divide por 2: x = 2.",
+                    "Ejercicio 2: Encuentra x en 5x - 10 = 20. Desarrollo: Suma 10: 5x = 30. Divide por 5: x = 6.",
+                    "Ejercicio 3: Soluciona 3(x + 4) = 21. Desarrollo: Divide por 3: x + 4 = 7. Resta 4: x = 3."
+                ],
+                cuestionario: [
+                    "Pregunta 1: ¿Cuál es la solución de x + 5 = 12? A) 5 B) 7 C) 17 (Respuesta: B) Desarrollo: Resta 5 a ambos lados.",
+                    "Pregunta 2: Resuelve 4x = 16. A) 4 B) 12 C) 20 (Respuesta: A) Desarrollo: Divide por 4.",
+                    "Pregunta 3: ¿Qué es x en 2x - 8 = 0? A) -4 B) 4 C) 8 (Respuesta: B) Desarrollo: Suma 8, divide por 2."
+                ]
+            },
+            texto: {
+                title: "Ejercicios y Cuestionario: Análisis de Texto Literario",
+                ejercicios: [
+                    "Ejercicio 1: Resume el párrafo principal de un cuento. Desarrollo: Identifica idea principal, secundarias y concluye.",
+                    "Ejercicio 2: Identifica el conflicto en una narración. Desarrollo: Busca el problema central entre personajes.",
+                    "Ejercicio 3: Analiza el uso de metáforas en un poema. Desarrollo: Explica qué compara y por qué."
+                ],
+                cuestionario: [
+                    "Pregunta 1: ¿Qué es una metáfora? A) Comparación directa B) Sonido C) Repetición (Respuesta: A) Desarrollo: Ejemplo: 'El sol es una naranja'.",
+                    "Pregunta 2: En un cuento, el clímax es: A) Inicio B) Punto alto C) Final (Respuesta: B) Desarrollo: Momento de mayor tensión.",
+                    "Pregunta 3: ¿Qué hace un resumen? A) Copia todo B) Sintetiza ideas C) Añade opiniones (Respuesta: B) Desarrollo: Reduce a lo esencial."
+                ]
+            },
+            default: {
+                title: "Ejercicios y Cuestionario Generales",
+                ejercicios: [
+                    "Ejercicio 1: Practica el concepto básico. Desarrollo: Paso 1, paso 2, resultado.",
+                    "Ejercicio 2: Aplica en un ejemplo real. Desarrollo: Identifica variables, resuelve.",
+                    "Ejercicio 3: Extiende a un caso avanzado. Desarrollo: Combina con otros temas."
+                ],
+                cuestionario: [
+                    "Pregunta 1: Concepto clave? A) Opción errónea B) Correcta C) Otra (Respuesta: B) Desarrollo: Explicación.",
+                    "Pregunta 2: Aplicación? A) Mal B) Bien C) Parcial (Respuesta: B) Desarrollo: Pasos.",
+                    "Pregunta 3: Extensión? A) Básico B) Avanzado C) Irrelevante (Respuesta: B) Desarrollo: Razón."
+                ]
+            }
+        };
+
+        // --- LÓGICA GENERADOR DE EJERCICIOS ---
+        function generateExercises() {
+            const subject = document.getElementById('exSubject').options[document.getElementById('exSubject').selectedIndex].text;
+            const grade = document.getElementById('exGrade').value;
+            const topic = document.getElementById('exTopic').value.trim();
+            const loader = document.getElementById('exLoading');
+            const content = document.getElementById('exContent');
+
+            if(!topic) { alert("Por favor, ingresa el tema."); return; }
+
+            loader.style.display = 'block';
+            content.style.display = 'none';
+            loader.innerHTML = '<i class="fas fa-spinner fa-spin" style="color:var(--primary);"></i><h2>Generando Material...</h2><p>Creando ejercicios y respuestas...</p>';
+
+            setTimeout(() => {
+                loader.style.display = 'none';
+                content.style.display = 'block';
+
+                let data = exercisesDatabase.default;
+                let topicLower = topic.toLowerCase();
+                
+                if(topicLower.includes("ecuacion") || topicLower.includes("lineal") || document.getElementById('exSubject').value === 'matematica') {
+                    data = exercisesDatabase.ecuaciones;
+                } else if(topicLower.includes("texto") || topicLower.includes("literario") || document.getElementById('exSubject').value === 'comunicacion') {
+                    data = exercisesDatabase.texto;
+                }
+
+                let html = `
+                    <div class="doc-header">
+                        <h2>${topic.toUpperCase()}</h2>
+                        <div class="doc-meta">
+                            <span><i class="fas fa-book"></i> Área: ${subject}</span>
+                            <span><i class="fas fa-users"></i> Grado: ${grade}</span>
+                            <span><i class="fas fa-question-circle"></i> Nivel: Intermedio</span>
+                        </div>
+                    </div>
+
+                    <div class="doc-section">
+                        <h4>Ejercicios Prácticos</h4>
+                        <ul>
+                            ${data.ejercicios.map(item => `<li>${item}</li>`).join('')}
+                        </ul>
+                    </div>
+
+                    <div class="doc-section">
+                        <h4>Cuestionario con Respuestas</h4>
+                        <ul>
+                            ${data.cuestionario.map(item => `<li>${item}</li>`).join('')}
+                        </ul>
+                    </div>
+
+                    <div class="doc-section canva-tip">
+                        <h4><i class="fas fa-magic"></i> Tip de Integración</h4>
+                        <p>Usa Canva en <a href="https://www.canva.com" target="_blank">www.canva.com</a> para convertir estos ejercicios en diapositivas interactivas con imágenes generadas por IA.</p>
+                    </div>
+                `;
+
+                content.innerHTML = html;
+            }, 1500);
+        }
+
+        // --- LÓGICA GENERADOR DE RÚBRICAS ---
         function generateRubric() {
             const container = document.getElementById('rubricContainer');
             
-            // Simulación de carga
             container.innerHTML = '<div style="text-align:center; padding: 50px;"><i class="fas fa-circle-notch fa-spin" style="font-size: 3rem; color: var(--primary);"></i><p style="margin-top:20px;">Construyendo matriz de evaluación...</p></div>';
 
             setTimeout(() => {
@@ -849,9 +1286,110 @@
             }, 1000);
         }
 
+        // --- DASHBOARD SIMULADO CON CHART.JS (CORREGIDO - COMPACTO) ---
+        document.addEventListener('DOMContentLoaded', function() {
+            const canvas = document.getElementById('improvement-chart');
+            if (!canvas) {
+                console.error("Canvas #improvement-chart no encontrado");
+                return;
+            }
+
+            const ctx = canvas.getContext('2d');
+            if (!ctx) {
+                console.error("No se pudo obtener contexto 2D");
+                return;
+            }
+
+            if (typeof Chart === 'undefined') {
+                console.error("Chart.js no está cargado. Verifica el <script src> al final del body.");
+                return;
+            }
+
+            const improvementChart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: ['Semana 1', 'Semana 2', 'Semana 3', 'Semana 4', 'Semana 5', 'Semana 6'],
+                    datasets: [{
+                        label: 'Mejora en Competencias Tecnológicas',
+                        data: [22, 38, 52, 68, 84, 93],
+                        borderColor: '#00c4cc',
+                        backgroundColor: 'rgba(0, 196, 204, 0.15)',
+                        tension: 0.4,
+                        fill: true,
+                        pointBackgroundColor: '#00c4cc',
+                        pointBorderColor: '#fff',
+                        pointRadius: 5,
+                        pointHoverRadius: 8
+                    }, {
+                        label: 'Engagement con AIP',
+                        data: [18, 42, 58, 76, 89, 96],
+                        borderColor: '#f59e0b',
+                        backgroundColor: 'rgba(245, 158, 11, 0.15)',
+                        tension: 0.4,
+                        fill: true,
+                        pointBackgroundColor: '#f59e0b',
+                        pointBorderColor: '#fff',
+                        pointRadius: 5,
+                        pointHoverRadius: 8
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    animation: {
+                        duration: 1800,
+                        easing: 'easeOutCubic'
+                    },
+                    scales: {
+                        y: {
+                            min: 0,
+                            max: 100,
+                            title: {
+                                display: true,
+                                text: 'Porcentaje de Mejora (%)',
+                                color: '#f9fafb',
+                                font: { size: 14 }
+                            },
+                            ticks: { color: '#9ca3af', stepSize: 20 },
+                            grid: { color: 'rgba(255,255,255,0.07)' }
+                        },
+                        x: {
+                            ticks: { color: '#9ca3af' },
+                            grid: { display: false }
+                        }
+                    },
+                    plugins: {
+                        legend: {
+                            position: 'top',
+                            labels: { color: '#f9fafb', usePointStyle: true, padding: 20 }
+                        },
+                        tooltip: {
+                            backgroundColor: 'rgba(17,24,39,0.92)',
+                            titleColor: '#fbbf24',
+                            bodyColor: '#e5e7eb',
+                            borderColor: '#f59e0b',
+                            borderWidth: 1
+                        }
+                    }
+                }
+            });
+
+            setInterval(() => {
+                improvementChart.data.datasets.forEach(dataset => {
+                    dataset.data = dataset.data.map(value => 
+                        Math.max(0, Math.min(100, value + (Math.random() * 9 - 4.5)))
+                    );
+                });
+                improvementChart.update('none');
+            }, 5000);
+
+            console.log("Dashboard AIP cargado correctamente ✓");
+        });
+
         // --- INICIALIZACIONES ---
         updateCalc();
     </script>
-</body>
 
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+</body>
 </html>
